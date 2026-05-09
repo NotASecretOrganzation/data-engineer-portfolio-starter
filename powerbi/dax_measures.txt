@@ -1,0 +1,82 @@
+-- Base measures
+Total Revenue =
+SUM ( fact_sales[sales_amount] )
+
+Total Cost =
+SUM ( fact_sales[cost_amount] )
+
+Total Profit =
+[Total Revenue] - [Total Cost]
+
+Profit Margin % =
+DIVIDE ( [Total Profit], [Total Revenue], 0 )
+
+Order Count =
+DISTINCTCOUNT ( fact_sales[order_id] )
+
+Average Order Value =
+DIVIDE ( [Total Revenue], [Order Count], 0 )
+
+-- Time intelligence (requires a proper Date table marked as Date Table)
+Revenue MTD =
+TOTALMTD ( [Total Revenue], 'Date'[Date] )
+
+Revenue QTD =
+TOTALQTD ( [Total Revenue], 'Date'[Date] )
+
+Revenue YTD =
+TOTALYTD ( [Total Revenue], 'Date'[Date] )
+
+Revenue Previous Month =
+CALCULATE ( [Total Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+
+Revenue MoM % =
+DIVIDE ( [Total Revenue] - [Revenue Previous Month], [Revenue Previous Month], 0 )
+
+Revenue Previous Year =
+CALCULATE ( [Total Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+
+Revenue YoY % =
+DIVIDE ( [Total Revenue] - [Revenue Previous Year], [Revenue Previous Year], 0 )
+
+Running Revenue =
+CALCULATE (
+    [Total Revenue],
+    FILTER ( ALLSELECTED ( 'Date'[Date] ), 'Date'[Date] <= MAX ( 'Date'[Date] ) )
+)
+
+-- Ranking
+Product Rank by Revenue =
+RANKX (
+    ALL ( fact_sales[product] ),
+    [Total Revenue],
+    ,
+    DESC,
+    DENSE
+)
+
+Region Rank by Profit =
+RANKX (
+    ALL ( fact_sales[region] ),
+    [Total Profit],
+    ,
+    DESC,
+    DENSE
+)
+
+Top 5 Product Revenue =
+CALCULATE (
+    [Total Revenue],
+    KEEPFILTERS (
+        TOPN (
+            5,
+            ALL ( fact_sales[product] ),
+            [Total Revenue],
+            DESC
+        )
+    )
+)
+
+-- Helper KPI flags
+Is Profitable Order =
+IF ( [Total Profit] > 0, 1, 0 )
